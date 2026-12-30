@@ -1,4 +1,4 @@
-status_title#:#MultiFactorAuth — 1.1.2 (candidate)
+status_title#:#MultiFactorAuth — 1.1.3 (candidate)
 status_description#:#Manage individual MFA policies. Users enroll their own factors at sign-in.
 pilot_denied#:#This pilot is restricted to the signed-in system administrator.
 pilot_unavailable#:#Pilot unavailable. Check the encryption key, dependencies, permissions and plugin update.
@@ -50,7 +50,7 @@ policy_confirm#:#I confirm this change to the preparatory policy.
 policy_saved#:#Policy saved. ILIAS login is not changed yet.
 policy_change_rejected#:#Policy unchanged: confirmed factor required, state changed since display or invalid request. Reload the page.
 policy_reset_blocked#:#Remove the planned MFA requirement before deleting this factor.
-policy_live#:#1.1.2 integration applied: individual policies take effect at login and session resume.
+policy_live#:#1.1.3 integration applied: individual policies take effect at login and session resume.
 policy_preparation#:#Original core: policies are stored but not enforced at login.
 policy_active_label#:#Mandatory MFA
 policy_rescue_label#:#Recovery account excluded from integration
@@ -110,7 +110,7 @@ role_count_inconsistent#:#Inconsistent required policy
 role_count_optional#:#Factor recorded, MFA not required
 role_clock#:#Server time
 role_clock_note#:#Compare with a reliable clock. NTP synchronization cannot be certified here; run the maintenance diagnostic.
-role_title#:#Require MFA for current role members
+role_title#:#Manage MFA requirements for current role members
 role_scope#:#One-time operation on direct assignments, maximum 100 members. Later membership changes are not automatic. No factor or recovery code is removed.
 role_inactive#:#Login integration inactive: no bulk operation allowed.
 role_action#:#Planned action
@@ -132,8 +132,17 @@ role_search#:#Search roles by title
 role_search_button#:#Search
 role_search_limit#:#First 50 results. Refine the search.
 role_select#:#ILIAS role (title and ID)
-role_include_new#:#Include accounts without a factor and authorize enrollment after identity verification
+role_include_new#:#Only when requiring MFA: include accounts without a factor and authorize enrollment after identity verification
 role_preview#:#Preview
+role_operation#:#Operation to apply
+role_operation_enable#:#Require MFA
+role_operation_disable#:#Disable mandatory MFA
+role_member_disable#:#Remove MFA requirement (keep factor and recovery codes)
+role_member_disable_pending#:#Remove MFA requirement and cancel enrollment authorization
+role_member_optional#:#MFA already optional: unchanged
+role_disable_warning#:#Affected accounts will be able to sign in using only their password. This changes individual policies, including policies imposed individually or via another role. No factor or recovery code is removed. Pending enrollment authorizations will be cancelled.
+role_confirm_disable#:#I confirm removal of the MFA requirement for the accounts shown in this preview.
+role_apply_disable#:#Confirm disabling mandatory MFA
 activation_blocked#:#Prepare the integration with Composer, install the plugin and then activate it.
 core_restore_required#:#Verify the integration; before uninstalling, restore the core with composer mfa:restore.
 diagnostic_title#:#Permissions and security diagnostic
@@ -165,5 +174,5 @@ admin_tab_audit#:#Audit log
 diagnostic_script_title#:#Permission hardening script
 diagnostic_script_trusted#:#Run the script as root from a verified, root-owned copy of the public ILIAS10-MFA repository OUTSIDE the web root (for example /opt/ILIAS10-MFA). Adapt that location as needed. Never run the Apache-writable copy as root.
 diagnostic_script_check#:#1. Preview scope and check paths without changing permissions.
-diagnostic_script_apply#:#2. After a full backup, verification of source integrity, server isolation and stopping web-account tasks (including scheduled jobs), apply hardening. Do not force a refused operation.
-diagnostic_script_after#:#3. Verify core status as root using the trusted manager, then restart services manually and refresh this diagnostic. Future protected-code maintenance requires the root maintenance account; see the README. ILIAS data and key contents are unchanged.
+diagnostic_script_apply#:#2. After a full backup, verification of source integrity, server isolation and stopping web-account tasks (including scheduled jobs), apply hardening. Do not force a refused operation. Also stop ilserver.service when installed (Java/Lucene). The script lists remaining processes.
+diagnostic_script_after#:#3. Verify core status as root using the trusted manager, then restart services manually and refresh this diagnostic. Future protected-code maintenance requires the root maintenance account; see the README. ILIAS data and key contents are unchanged. Restart ilserver as well if it was active before maintenance.

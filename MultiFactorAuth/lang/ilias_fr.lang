@@ -1,4 +1,4 @@
-status_title#:#MultiFactorAuth — 1.1.2 (candidat)
+status_title#:#MultiFactorAuth — 1.1.3 (candidat)
 status_description#:#Gérez les politiques MFA individuelles. Les utilisateurs configurent leur facteur eux-mêmes à la connexion.
 pilot_denied#:#Ce pilote est réservé au compte administrateur système connecté.
 pilot_unavailable#:#Pilote indisponible. Vérifiez la clé de chiffrement, les dépendances, les permissions et la mise à jour du plugin.
@@ -50,7 +50,7 @@ policy_confirm#:#Je confirme cette modification de la politique préparatoire.
 policy_saved#:#Politique enregistrée. Elle ne modifie pas encore la connexion ILIAS.
 policy_change_rejected#:#Politique non modifiée : facteur confirmé requis, état modifié depuis l’affichage ou demande non valide. Rechargez la page.
 policy_reset_blocked#:#Retirez d’abord l’obligation MFA prévue avant de supprimer ce facteur.
-policy_live#:#Raccord 1.1.2 appliqué : les politiques individuelles sont effectives lors de la connexion et de la reprise de session.
+policy_live#:#Raccord 1.1.3 appliqué : les politiques individuelles sont effectives lors de la connexion et de la reprise de session.
 policy_preparation#:#Cœur original : les politiques sont enregistrées mais ne sont pas appliquées à la connexion.
 policy_active_label#:#MFA obligatoire
 policy_rescue_label#:#Compte de secours exclu du raccord
@@ -110,7 +110,7 @@ role_count_inconsistent#:#Politique obligatoire incohérente
 role_count_optional#:#Facteur enregistré, MFA non obligatoire
 role_clock#:#Heure du serveur
 role_clock_note#:#Comparer à une horloge fiable. La synchronisation NTP ne peut pas être certifiée ici ; exécuter le diagnostic de maintenance.
-role_title#:#Imposer le MFA aux membres actuels d’un rôle
+role_title#:#Gérer l’obligation MFA des membres actuels d’un rôle
 role_scope#:#Opération ponctuelle sur les affectations directes, 100 membres au maximum. Aucun changement automatique lors des affectations ultérieures. Aucun facteur ni code de récupération n’est supprimé.
 role_inactive#:#Raccord de connexion inactif : aucune opération collective autorisée.
 role_action#:#Action prévue
@@ -132,8 +132,17 @@ role_search#:#Rechercher un rôle par titre
 role_search_button#:#Rechercher
 role_search_limit#:#50 premiers résultats. Affinez la recherche.
 role_select#:#Rôle ILIAS (titre et ID)
-role_include_new#:#Inclure les comptes sans facteur et autoriser leur enrôlement après vérification d’identité
+role_include_new#:#Pour imposer le MFA uniquement : inclure les comptes sans facteur et autoriser leur enrôlement après vérification d’identité
 role_preview#:#Afficher l’aperçu
+role_operation#:#Opération à appliquer
+role_operation_enable#:#Imposer le MFA
+role_operation_disable#:#Désactiver l’obligation MFA
+role_member_disable#:#Retirer l’obligation MFA (facteur et codes conservés)
+role_member_disable_pending#:#Retirer l’obligation MFA et annuler l’autorisation d’enrôlement
+role_member_optional#:#MFA déjà non obligatoire : inchangé
+role_disable_warning#:#Les comptes concernés pourront se connecter avec leur seul mot de passe. L’opération modifie les politiques individuelles, y compris si elles ont été imposées individuellement ou via un autre rôle. Aucun facteur ni code de récupération n’est supprimé. Les enrôlements en attente seront annulés.
+role_confirm_disable#:#Je confirme le retrait de l’obligation MFA pour les comptes indiqués dans cet aperçu.
+role_apply_disable#:#Confirmer la désactivation de l’obligation MFA
 activation_blocked#:#Préparez le raccord avec Composer, installez le plugin puis activez-le.
 core_restore_required#:#Vérifiez le raccord ; pour désinstaller, restaurez d’abord le cœur avec composer mfa:restore.
 diagnostic_title#:#Diagnostic des permissions et de la sécurité
@@ -165,5 +174,5 @@ admin_tab_audit#:#Journal d’audit
 diagnostic_script_title#:#Script de résolution des permissions
 diagnostic_script_trusted#:#Exécuter en root le script fourni dans une copie vérifiée du dépôt public ILIAS10-MFA, détenue par root HORS du répertoire web (exemple /opt/ILIAS10-MFA). Adapter cet emplacement si nécessaire. Ne jamais exécuter en root la copie modifiable par Apache.
 diagnostic_script_check#:#1. Prévisualiser le périmètre et vérifier les chemins, sans modifier les permissions.
-diagnostic_script_apply#:#2. Après sauvegarde complète, vérification de l’intégrité des sources, isolement du serveur et arrêt des tâches Apache (y compris les tâches planifiées), appliquer le durcissement. En cas de refus, ne pas forcer.
-diagnostic_script_after#:#3. Vérifier l’état du cœur en root avec le gestionnaire fiabilisé, puis redémarrer les services manuellement et actualiser ce diagnostic. Les prochaines opérations sur le code protégé relèvent du compte de maintenance root ; suivre le README. Les données ILIAS et le contenu de la clé ne sont pas modifiés.
+diagnostic_script_apply#:#2. Après sauvegarde complète, vérification de l’intégrité des sources, isolement du serveur et arrêt des tâches Apache (y compris les tâches planifiées), appliquer le durcissement. En cas de refus, ne pas forcer. Arrêter aussi ilserver.service s’il est installé (Java/Lucene). Le script indique les processus encore actifs.
+diagnostic_script_after#:#3. Vérifier l’état du cœur en root avec le gestionnaire fiabilisé, puis redémarrer les services manuellement et actualiser ce diagnostic. Les prochaines opérations sur le code protégé relèvent du compte de maintenance root ; suivre le README. Les données ILIAS et le contenu de la clé ne sont pas modifiés. Redémarrer ilserver également s’il était actif avant la maintenance.
