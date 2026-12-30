@@ -56,10 +56,7 @@ final class ilMfa10RoleAdmin
         $token = bin2hex(random_bytes(32));
         $form = '<form method="post" action="'.$esc($url).'"><input type="hidden" name="mfa_role_csrf" value="'.$token.'">';
         $button = static fn(string $a,string $label): string => '<input type="hidden" name="mfa_role_action" value="'.$a.'"><button class="btn btn-primary" type="submit" name="cmd[configure]" value="1">'.$label.'</button>';
-        $html = '<h3>'.$t('role_dashboard').'</h3>'.$message.'<dl>';
-        foreach ($store->summary() as $key=>$value) $html .= '<dt>'.$t('role_count_'.$key).'</dt><dd>'.$value.'</dd>';
-        $html .= '</dl><p>'.$t('role_clock').' : '.$esc(gmdate('Y-m-d H:i:s',$now)).' UTC. '.$t('role_clock_note').'</p>'
-            . '<h3>'.$t('role_title').'</h3><p>'.$t('role_scope').'</p>';
+        $html = '<h3>'.$t('role_title').'</h3>'.$message.'<p>'.$t('role_scope').'</p>';
         if (!$active) return $html.'<p>'.$t('role_inactive').'</p>';
         if ($plan !== null) {
             $html .= '<h4>'.$esc($plan['title']).' (ID '.$plan['role'].')</h4><div class="table-responsive">'

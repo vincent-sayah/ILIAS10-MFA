@@ -1,4 +1,4 @@
-status_title#:#MultiFactorAuth — 1.1.1 (candidat)
+status_title#:#MultiFactorAuth — 1.1.2 (candidat)
 status_description#:#Gérez les politiques MFA individuelles. Les utilisateurs configurent leur facteur eux-mêmes à la connexion.
 pilot_denied#:#Ce pilote est réservé au compte administrateur système connecté.
 pilot_unavailable#:#Pilote indisponible. Vérifiez la clé de chiffrement, les dépendances, les permissions et la mise à jour du plugin.
@@ -50,7 +50,7 @@ policy_confirm#:#Je confirme cette modification de la politique préparatoire.
 policy_saved#:#Politique enregistrée. Elle ne modifie pas encore la connexion ILIAS.
 policy_change_rejected#:#Politique non modifiée : facteur confirmé requis, état modifié depuis l’affichage ou demande non valide. Rechargez la page.
 policy_reset_blocked#:#Retirez d’abord l’obligation MFA prévue avant de supprimer ce facteur.
-policy_live#:#Raccord 1.1.1 appliqué : les politiques individuelles sont effectives lors de la connexion et de la reprise de session.
+policy_live#:#Raccord 1.1.2 appliqué : les politiques individuelles sont effectives lors de la connexion et de la reprise de session.
 policy_preparation#:#Cœur original : les politiques sont enregistrées mais ne sont pas appliquées à la connexion.
 policy_active_label#:#MFA obligatoire
 policy_rescue_label#:#Compte de secours exclu du raccord
@@ -157,3 +157,13 @@ diagnostic_manual#:#Contrôle manuel nécessaire pour les chemins non examinés,
 diagnostic_commands#:#Proposition de commandes à effectuer par root, services arrêtés et sources vérifiées. Ne pas appliquer aux données, caches ou journaux ILIAS. Ces commandes ne sont jamais exécutées par le plugin.
 diagnostic_review_commands#:#Exemples pour examen uniquement : ne pas exécuter tant que les anomalies et les archives privées n’ont pas été contrôlées. Pour le durcissement complet, suivre le README.
 diagnostic_unavailable#:#Diagnostic indisponible ; le résultat du contrôle ne modifie pas les règles MFA.
+admin_tab_diagnostic#:#Diagnostic sécurité
+admin_tab_dashboard#:#Tableau de bord MFA
+admin_tab_users#:#Gestion des utilisateurs
+admin_tab_roles#:#Gestion par rôle
+admin_tab_audit#:#Journal d’audit
+diagnostic_script_title#:#Script de résolution des permissions
+diagnostic_script_trusted#:#Exécuter en root le script fourni dans une copie vérifiée du dépôt public ILIAS10-MFA, détenue par root HORS du répertoire web (exemple /opt/ILIAS10-MFA). Adapter cet emplacement si nécessaire. Ne jamais exécuter en root la copie modifiable par Apache.
+diagnostic_script_check#:#1. Prévisualiser le périmètre et vérifier les chemins, sans modifier les permissions.
+diagnostic_script_apply#:#2. Après sauvegarde complète, vérification de l’intégrité des sources, isolement du serveur et arrêt des tâches Apache (y compris les tâches planifiées), appliquer le durcissement. En cas de refus, ne pas forcer.
+diagnostic_script_after#:#3. Vérifier l’état du cœur en root avec le gestionnaire fiabilisé, puis redémarrer les services manuellement et actualiser ce diagnostic. Les prochaines opérations sur le code protégé relèvent du compte de maintenance root ; suivre le README. Les données ILIAS et le contenu de la clé ne sont pas modifiés.

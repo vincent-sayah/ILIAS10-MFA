@@ -15,6 +15,52 @@ final class ilMfa10AdminGUI
     private const SELECTOR_KEY = 'ilias_mfa10_admin_selector_v060';
     private const TARGET_FILE = '/etc/ilias-mfa/pilot-user';
 
+    private const SECTIONS = [
+        'diagnostic' => 'admin_tab_diagnostic',
+        'dashboard' => 'admin_tab_dashboard',
+        'users' => 'admin_tab_users',
+        'roles' => 'admin_tab_roles',
+        'audit' => 'admin_tab_audit',
+    ];
+    private const POST_FIELDS = [
+        'users' => 'mfa_action',
+        'roles' => 'mfa_role_action',
+        'audit' => 'mfa_audit_action',
+    ];
+    private string $section = 'dashboard';
+
+    /** Fixed routes only: never let a request choose the ILIAS command or
+     * dispatch an action from a different section. */
+    public static function requestSection(mixed $value, string $method, mixed $body): ?string
+    {
+        $section = $value ?? 'dashboard';
+        if (!is_string($section) || !isset(self::SECTIONS[$section])) return null;
+        if ($method === 'GET') return $section;
+        if ($method !== 'POST' || !is_array($body) || !isset(self::POST_FIELDS[$section])) return null;
+        $fields = array_values(array_filter(self::POST_FIELDS, static fn(string $field): bool => array_key_exists($field,$body)));
+        $expected = self::POST_FIELDS[$section];
+        return $fields === [$expected] && is_string($body[$expected]) ? $section : null;
+    }
+
+    private function sectionLink(string $section): string
+    {
+        global $DIC;
+        $DIC->ctrl()->setParameter($this->owner,'mfa_section',$section);
+        $url = $DIC->ctrl()->getLinkTarget($this->owner,$this->command);
+        $DIC->ctrl()->setParameter($this->owner,'mfa_section',$this->section);
+        return $url;
+    }
+
+    private function subTabs(): void
+    {
+        global $DIC;
+        $tabs = $DIC->tabs();
+        foreach (self::SECTIONS as $section=>$label) {
+            $tabs->addSubTab('mfa_'.$section,$this->plugin->txt($label),$this->sectionLink($section));
+        }
+        $tabs->activateSubTab('mfa_'.$this->section);
+    }
+
     public function __construct(private ilMultiFactorAuthPlugin $plugin, private object $owner, private string $command)
     {
         if (!in_array($command, ['configure','mfaSettings'], true)) throw new LogicException('Invalid MFA route.');
@@ -62,10 +108,30 @@ final class ilMfa10AdminGUI
         header('Pragma: no-cache');
         header('Referrer-Policy: no-referrer');
 
-        require_once __DIR__ . '/class.ilMfa10SecurityDiagnostic.php';
-        $content .= ilMfa10SecurityDiagnostic::render($plugin, dirname(__DIR__, 9));
-        $content .= '<p><a class="btn btn-default" href="'.$this->escape($DIC->ctrl()->getLinkTarget($this->owner,$this->command)).'">'
-            . $text('diagnostic_refresh').'</a></p>';
+        $request = $DIC->http()->request();
+        $body = $request->getParsedBody();
+        $method = $request->getMethod();
+        $isPost = $method === 'POST';
+        $query = $request->getQueryParams();
+        $section = self::requestSection($query['mfa_section'] ?? null,$method,$body);
+        if ($section === null) {
+            $this->subTabs();
+            $this->show($content . '<p class="alert alert-warning">' . $text('pilot_bad_request') . '</p>');
+            return;
+        }
+        $this->section = $section;
+        $this->subTabs();
+        $DIC->ctrl()->setParameter($this->owner,'mfa_section',$this->section);
+
+        if ($section === 'diagnostic') {
+            require_once __DIR__ . '/class.ilMfa10SecurityDiagnostic.php';
+            $DIC['tpl']->addCss('./Customizing/global/plugins/Services/Authentication/AuthenticationHook/MultiFactorAuth/css/mfa-admin.css');
+            $content .= ilMfa10SecurityDiagnostic::render($plugin, dirname(__DIR__, 9));
+            $content .= '<p><a class="btn btn-default" href="'.$this->escape($this->sectionLink('diagnostic')).'">'
+                . $text('diagnostic_refresh').'</a></p>';
+            $this->show($content);
+            return;
+        }
 
         try {
             $configuration = $plugin->configurationState();
@@ -73,90 +139,68 @@ final class ilMfa10AdminGUI
             $rescue = $configuration['rescue'];
             $epoch = $configuration['epoch'];
         } catch (Throwable $exception) {
-            $this->show($content
-                . '<div class="alert alert-warning">' . $text('login_maintenance_active') . '</div>');
+            $this->show($content . '<div class="alert alert-warning">' . $text('login_maintenance_active') . '</div>');
             return;
         }
-
         if (!$plugin->isActive() || !$active) {
             $this->show($content . '<p>' . $text('activation_blocked') . '</p>');
             return;
         }
-
-        $content .= '<div class="alert ' . ($active ? 'alert-info' : 'alert-warning') . '">'
-            . $text($active ? 'policy_live' : 'policy_preparation') . '</div>'
-            . '<p>' . $text('status_description') . '</p>';
-        if ($active) {
-            $content .= '<p>' . $text('policy_rescue_label') . ' : ID ' . $rescue . '</p>';
-        }
-
+        $root = dirname(__DIR__);
+        $instance = (string) CLIENT_ID;
         if (empty($_SERVER['HTTPS']) || strtolower((string) $_SERVER['HTTPS']) === 'off') {
             $content .= '<div class="alert alert-warning">' . $text('pilot_http_warning') . '</div>';
         }
 
-        // A verified policy deployment permits live policy changes and reset.
-        // User enrollment and verification take place exclusively at login.
-        $root = dirname(__DIR__);
-        $instance = (string) CLIENT_ID;
-        // A separate read-only view, reached only after the native admin guard.
-        // Audit requests return before any account-selection/policy processing.
-        $request = $DIC->http()->request();
-        $body = $request->getParsedBody();
-        $roleRequested = $request->getMethod() === 'POST' && is_array($body)
-            && array_key_exists('mfa_role_action',$body);
+        // All actions still go through their original, CSRF-protected handlers.
+        // The dashboard is read-only and does not create role or audit tokens.
         $url = $DIC->ctrl()->getFormAction($this->owner,$this->command);
-        $content .= '<form method="post" action="'.$this->escape($url).'">'
-            . '<input type="hidden" name="mfa_role_action" value="view">'
-            . '<button class="btn btn-default" name="cmd[configure]" value="1" type="submit">'
-            . $text('role_dashboard').'</button></form>';
-        if ($roleRequested) {
+        if ($section === 'dashboard' || $section === 'roles') {
             try {
-                if (array_key_exists('mfa_audit_action',$body) || array_key_exists('mfa_action',$body))
-                    throw new RuntimeException('Ambiguous admin action.');
                 if (!class_exists(EnrollmentStore::class,false)) require_once $root.'/src/EnrollmentStore.php';
                 if (!class_exists(AuditStore::class,false)) require_once $root.'/src/AuditStore.php';
                 require_once $root.'/src/RolePolicyStore.php';
-                require_once $root.'/classes/class.ilMfa10RoleAdmin.php';
                 $store = new \IliasMfa\RolePolicyStore($DIC->database(),$operatorId,$rescue,
                     (int)SYSTEM_ROLE_ID,(int)ANONYMOUS_USER_ID);
-                $content .= '<p><a href="'.$this->escape($DIC->ctrl()->getLinkTarget($this->owner,$this->command)).'">'
-                    . $text('audit_back').'</a></p>';
-                $content .= ilMfa10RoleAdmin::render($plugin,$store,$body,$operatorId,$instance,$epoch,$active,$url);
+                if ($section === 'dashboard') {
+                    $content .= '<h3>'.$text('admin_tab_dashboard').'</h3><div class="alert alert-info">'
+                        .$text('policy_live').'</div><p>'.$text('status_description').'</p><p>'
+                        .$text('policy_rescue_label').' : ID '.$rescue.'</p><dl>';
+                    foreach ($store->summary() as $key=>$value) {
+                        $content .= '<dt>'.$text('role_count_'.$key).'</dt><dd>'.(int)$value.'</dd>';
+                    }
+                    $content .= '</dl><p>'.$text('role_clock').' : '.$this->escape(gmdate('Y-m-d H:i:s')).' UTC. '
+                        .$text('role_clock_note').'</p>';
+                } else {
+                    require_once $root.'/classes/class.ilMfa10RoleAdmin.php';
+                    $content .= ilMfa10RoleAdmin::render($plugin,$store,$isPost?$body:[], $operatorId,$instance,$epoch,$active,$url);
+                }
             } catch (Throwable $e) {
                 $content .= '<p role="status" class="alert alert-warning">'.$text('role_refused').'</p>';
-                error_log('[ILIAS MFA 0.9.0] role_admin_unavailable');
+                error_log('[ILIAS MFA 1.1.2] role_or_dashboard_unavailable');
             }
             $this->show($content);
             return;
         }
-        $auditRequested = $request->getMethod() === 'POST' && is_array($body)
-            && array_key_exists('mfa_audit_action',$body);
-        try {
-            if (!class_exists(AuditStore::class,false)) require_once $root . '/src/AuditStore.php';
-            require_once $root . '/classes/class.ilMfa10AuditAdmin.php';
-            $url = $DIC->ctrl()->getFormAction($this->owner,$this->command);
-            $content .= ilMfa10AuditAdmin::navigation($plugin,$url);
-            $auditDb = $DIC->database();
-            if ($auditRequested) {
-                if (!$auditDb->tableExists(AuditStore::TABLE)) {
-                    $this->show($content . '<p>' . $text('audit_unavailable') . '</p>');
-                    return;
-                }
+        if ($section === 'audit') {
+            try {
+                if (!class_exists(AuditStore::class,false)) require_once $root.'/src/AuditStore.php';
+                require_once $root.'/classes/class.ilMfa10AuditAdmin.php';
+                $auditDb = $DIC->database();
+                if (!$auditDb->tableExists(AuditStore::TABLE)) throw new RuntimeException('Audit table unavailable.');
                 $this->show($content . ilMfa10AuditAdmin::render(
-                    $plugin,new AuditStore($auditDb),$body,$operatorId,$instance,$url,
-                    $DIC->ctrl()->getLinkTarget($this->owner,$this->command)));
-                return;
-            }
-        } catch (Throwable $e) {
-            if ($auditRequested) {
+                    $plugin,new AuditStore($auditDb),$isPost?$body:['mfa_audit_action'=>'show'],
+                    $operatorId,$instance,$url,$this->sectionLink('users')));
+            } catch (Throwable $e) {
                 $this->show($content . '<p>' . $text('audit_unavailable') . '</p>');
-                return;
             }
+            return;
         }
-        $selectionPost = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
-            && ($_POST['mfa_action'] ?? null) === 'select';
+
+        $selectionPost = $isPost && ($body['mfa_action'] ?? null) === 'select';
         try {
             require_once $root . '/src/PilotTarget.php';
+            if (!class_exists(AuditStore::class,false)) require_once $root . '/src/AuditStore.php';
             if (!class_exists(\IliasMfa\SqlUserPolicyStore::class, false)) {
                 require_once $root . '/src/SqlUserPolicyStore.php';
             }
@@ -194,8 +238,8 @@ final class ilMfa10AdminGUI
                 }
             }
             if ($selectionPost) {
-                $token = $_POST['mfa_select_csrf'] ?? null;
-                $login = $_POST['mfa_login'] ?? null;
+                $token = $body['mfa_select_csrf'] ?? null;
+                $login = $body['mfa_login'] ?? null;
                 if (!is_string($token) || !hash_equals($selected['csrf'], $token)) {
                     $content .= '<div role="status" class="alert alert-warning">' . $text('pilot_bad_request') . '</div>';
                 } else {
@@ -251,15 +295,15 @@ final class ilMfa10AdminGUI
         try {
             $store = new ilMfa10FactorStore($DIC->database());
             $policy = $policies->policy($userId);
-            if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !$selectionPost) {
-                $token = $_POST['mfa_csrf'] ?? null;
-                $action = $_POST['mfa_action'] ?? null;
-                $revision = $_POST['mfa_revision'] ?? null;
+            if ($isPost && !$selectionPost) {
+                $token = $body['mfa_csrf'] ?? null;
+                $action = $body['mfa_action'] ?? null;
+                $revision = $body['mfa_revision'] ?? null;
                 $success = false;
                 if (is_string($token) && hash_equals($state['csrf'], $token)) {
                     $state['csrf'] = bin2hex(random_bytes(32));
                     if (is_string($action) && is_string($revision)
-                        && ($_POST['mfa_policy_confirm'] ?? null) === 'yes'
+                        && ($body['mfa_policy_confirm'] ?? null) === 'yes'
                         && in_array($action, ['policy_enable','policy_disable','authorize','reset'], true)
                         && $this->eligibleAccount($userId,$operatorId,$rescue) === $targetLogin) {
                         $operation = match ($action) {
