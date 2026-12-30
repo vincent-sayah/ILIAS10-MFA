@@ -1,4 +1,4 @@
-status_title#:#MultiFactorAuth — 1.1.0 (candidat)
+status_title#:#MultiFactorAuth — 1.1.1 (candidat)
 status_description#:#Gérez les politiques MFA individuelles. Les utilisateurs configurent leur facteur eux-mêmes à la connexion.
 pilot_denied#:#Ce pilote est réservé au compte administrateur système connecté.
 pilot_unavailable#:#Pilote indisponible. Vérifiez la clé de chiffrement, les dépendances, les permissions et la mise à jour du plugin.
@@ -50,7 +50,7 @@ policy_confirm#:#Je confirme cette modification de la politique préparatoire.
 policy_saved#:#Politique enregistrée. Elle ne modifie pas encore la connexion ILIAS.
 policy_change_rejected#:#Politique non modifiée : facteur confirmé requis, état modifié depuis l’affichage ou demande non valide. Rechargez la page.
 policy_reset_blocked#:#Retirez d’abord l’obligation MFA prévue avant de supprimer ce facteur.
-policy_live#:#Raccord 1.1.0 appliqué : les politiques individuelles sont effectives lors de la connexion et de la reprise de session.
+policy_live#:#Raccord 1.1.1 appliqué : les politiques individuelles sont effectives lors de la connexion et de la reprise de session.
 policy_preparation#:#Cœur original : les politiques sont enregistrées mais ne sont pas appliquées à la connexion.
 policy_active_label#:#MFA obligatoire
 policy_rescue_label#:#Compte de secours exclu du raccord
@@ -136,3 +136,24 @@ role_include_new#:#Inclure les comptes sans facteur et autoriser leur enrôlemen
 role_preview#:#Afficher l’aperçu
 activation_blocked#:#Préparez le raccord avec Composer, installez le plugin puis activez-le.
 core_restore_required#:#Vérifiez le raccord ; pour désinstaller, restaurez d’abord le cœur avec composer mfa:restore.
+diagnostic_title#:#Diagnostic des permissions et de la sécurité
+diagnostic_refresh#:#Actualiser le diagnostic
+diagnostic_warning#:#Durcissement recommandé (non bloquant)
+diagnostic_ok#:#Aucune faiblesse de droits détectée dans le périmètre contrôlé
+diagnostic_scope#:#Contrôle local des chemins de connexion, du plugin, du runtime, des dépendances et des métadonnées de la clé. Ce contrôle ne constitue pas un audit complet du serveur.
+diagnostic_risk#:#Le MFA reste utilisable si les fichiers ILIAS appartiennent à Apache. Un serveur web compromis pourrait néanmoins modifier le code d’authentification et contourner la protection. Les empreintes détectent des modifications accidentelles, pas un attaquant qui peut aussi modifier leur descripteur.
+diagnostic_issues#:#points à vérifier.
+diagnostic_path#:#Chemin
+diagnostic_owner#:#UID:GID
+diagnostic_mode#:#Droits
+diagnostic_result#:#Résultat
+diagnostic_writable#:#Propriétaire non root ou écriture possible
+diagnostic_structure#:#Chemin absent, lien ou type inattendu
+diagnostic_limit#:#Limite du parcours atteinte
+diagnostic_unreadable#:#Parcours incomplet
+diagnostic_key#:#Clé absente, illisible ou permissions incorrectes (hors répertoire web)
+diagnostic_truncated#:#Les 100 premiers points sont affichés.
+diagnostic_manual#:#Contrôle manuel nécessaire pour les chemins non examinés, le journal privé ou les anomalies. Vérifier les liens et sauvegarder le serveur avant toute correction.
+diagnostic_commands#:#Proposition de commandes à effectuer par root, services arrêtés et sources vérifiées. Ne pas appliquer aux données, caches ou journaux ILIAS. Ces commandes ne sont jamais exécutées par le plugin.
+diagnostic_review_commands#:#Exemples pour examen uniquement : ne pas exécuter tant que les anomalies et les archives privées n’ont pas été contrôlées. Pour le durcissement complet, suivre le README.
+diagnostic_unavailable#:#Diagnostic indisponible ; le résultat du contrôle ne modifie pas les règles MFA.
