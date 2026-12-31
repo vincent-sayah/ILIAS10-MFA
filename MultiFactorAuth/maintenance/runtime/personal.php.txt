@@ -20,22 +20,20 @@ final class ilMfa62Personal
 {
     private const FORM = 'mfa062_personal_form';
 
-    /** No ID supplied by the browser. Exclude every system administrator,
-     * the rescue identity, anonymous, inactive and external-auth accounts. */
+    /** All active local accounts after bootstrap finalization; identity is server-side. */
     public static function eligible(ilObjUser $user, ilAuthSession $auth, int $rescue): bool
     {
         global $DIC;
         $uid = $user->getId();
         $repo = $DIC['component.repository'];
         if (!$repo->hasPluginId('mfa10') || !$repo->getPluginById('mfa10')->isActivated()) return false;
-        return defined('CLIENT_ID') && (string) CLIENT_ID !== ''
+        return $rescue === 0 && defined('CLIENT_ID') && (string) CLIENT_ID !== ''
             && defined('ANONYMOUS_USER_ID') && defined('SYSTEM_ROLE_ID')
             && session_status() === PHP_SESSION_ACTIVE && session_id() !== ''
             && $uid > 0 && $uid !== $rescue && $uid !== (int) ANONYMOUS_USER_ID
             && $auth->isAuthenticated() && !$auth->isExpired() && $auth->getUserId() === $uid
             && $DIC->user()->getId() === $uid
             && !ilSession::get('used_external_auth_mode')
-            && !$DIC->rbac()->review()->isAssigned($uid,(int) SYSTEM_ROLE_ID)
             && ilObjUser::_lookupActive($uid)
             && in_array(ilObjUser::_lookupAuthMode($uid),['local','default'],true)
             && (int) ilAuthUtils::_getAuthMode(ilObjUser::_lookupAuthMode($uid)) === ilAuthUtils::AUTH_LOCAL;
